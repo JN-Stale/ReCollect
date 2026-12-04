@@ -2,15 +2,15 @@ package ph.edu.comteq.recollect
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -31,9 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ph.edu.comteq.recollect.ui.components.AddAndTopButtons
 
 @Composable
 fun DeckListScreen(
@@ -52,18 +53,19 @@ fun DeckListScreen(
     var deckToDelete by remember { mutableStateOf<Deck?>(null) }
 
     val visibleDecks = decks.filter { it.name.contains(searchText, ignoreCase = true) }
+    val listState = rememberLazyListState()
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp
-            )   // top = space under the top bar
-    ) {
-        // Search bar + new-deck button
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = 16.dp,
+                    top = 16.dp,
+                    end = 16.dp
+                )   // top = space under the top bar
+        ) {
+            // Search bar
             OutlinedTextField(
                 value = searchText,
                 onValueChange = { searchText = it },
@@ -76,41 +78,47 @@ fun DeckListScreen(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth()
             )
-            IconButton(onClick = { showAddDialog = true }) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "New deck"
-                )
-            }
-        }
 
-        // Empty state, or the list
-        if (visibleDecks.isEmpty()) {
-            Text(
-                text = if (decks.isEmpty()) {
-                    "No decks yet. Tap the pencil to create your first deck."
-                } else {
-                    "No deck matches \"$searchText\"."
-                },
-                modifier = Modifier.padding(top = 24.dp)
-            )
-        } else {
-            LazyColumn(modifier = Modifier.padding(top = 12.dp)) {
-                items(visibleDecks) { deck ->
-                    DeckCard(
-                        deck = deck,
-                        cardCount = cards.count { it.deckId == deck.id },
-                        onClick = { onDeckClick(deck) },
-                        onPlay = { onPlayDeck(deck) },
-                        // remember WHICH deck, which opens the popup
-                        onRename = { deckToRename = deck },
-                        onDelete = { deckToDelete = deck }
-                    )
+            // Empty state, or the list
+            if (visibleDecks.isEmpty()) {
+                Text(
+                    text = if (decks.isEmpty()) {
+                        "No decks yet. Tap the + button to create your first deck."
+                    } else {
+                        "No deck matches \"$searchText\"."
+                    },
+                    modifier = Modifier.padding(top = 24.dp)
+                )
+            } else {
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 88.dp),
+                    modifier = Modifier.padding(top = 12.dp)
+                ) {
+                    items(visibleDecks) { deck ->
+                        DeckCard(
+                            deck = deck,
+                            cardCount = cards.count { it.deckId == deck.id },
+                            onClick = { onDeckClick(deck) },
+                            onPlay = { onPlayDeck(deck) },
+                            // remember WHICH deck, which opens the popup
+                            onRename = { deckToRename = deck },
+                            onDelete = { deckToDelete = deck }
+                        )
+                    }
                 }
             }
         }
+
+        AddAndTopButtons(
+            listState = listState,
+            onAddClick = { showAddDialog = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        )
     }
 
     // New deck popup
@@ -236,7 +244,7 @@ fun DeckCard(
             .fillMaxWidth()
             .padding(vertical = 6.dp)
     ) {
-        Row(
+        androidx.compose.foundation.layout.Row(
             modifier = Modifier.padding(
                 start = 20.dp,
                 top = 16.dp,
