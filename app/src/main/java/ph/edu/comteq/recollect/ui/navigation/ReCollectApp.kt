@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +72,16 @@ fun ReCollectApp() {
 
     // State variable that decides which screen is shown
     var currentScreen by remember { mutableStateOf(Screen.DECK_LIST) }
+    // The header slides away when a list scrolls and comes back as soon as you scroll up.
+    // Only on the two list screens, so Review and the forms keep a steady header.
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+        canScroll = { currentScreen == Screen.DECK_LIST || currentScreen == Screen.DECK_DETAIL }
+    )
+
+    // A new screen always starts with the header showing
+    LaunchedEffect(currentScreen) {
+        scrollBehavior.state.heightOffset = 0f
+    }
     // Keep only the id of the tapped deck, then look up the current Deck from the store
     var selectedDeckId by remember { mutableStateOf<Int?>(null) }
     val selectedDeck = decks.find { it.id == selectedDeckId } // null if nothing matches
@@ -110,11 +122,14 @@ fun ReCollectApp() {
 
     ReCollectTheme(darkTheme = isDarkTheme) {
         Scaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 TopAppBar(
+                    scrollBehavior = scrollBehavior,
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.primary,
+                        scrolledContainerColor = MaterialTheme.colorScheme.primary,
                         titleContentColor = MaterialTheme.colorScheme.onPrimary,
                         actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
                         navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
