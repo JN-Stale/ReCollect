@@ -42,6 +42,7 @@ import ph.edu.comteq.recollect.ui.screens.AboutScreen
 import ph.edu.comteq.recollect.ui.screens.CardFormScreen
 import ph.edu.comteq.recollect.ui.screens.DeckDetailScreen
 import ph.edu.comteq.recollect.ui.screens.DeckListScreen
+import ph.edu.comteq.recollect.ui.screens.EnumerationScreen
 import ph.edu.comteq.recollect.ui.screens.ResultsScreen
 import ph.edu.comteq.recollect.ui.screens.ReviewScreen
 import ph.edu.comteq.recollect.ui.theme.ReCollectTheme
@@ -204,17 +205,30 @@ fun ReCollectApp() {
                 }
                 Screen.REVIEW -> {
                     if (selectedDeck != null) {
-                        ReviewScreen(
-                            cards = store.cardsOf(selectedDeck.id),
-                            type = reviewType,
-                            survival = survivalMode,
-                            onAnswered = { card, correct -> store.recordAnswer(card, correct) },
-                            onFinished = { result ->
-                                sessionResult = result
-                                currentScreen = Screen.RESULTS
-                            },
-                            modifier = Modifier.padding(innerPadding)
-                        )
+                        if (reviewType == ReviewType.ENUMERATION) {
+                            EnumerationScreen(
+                                cards = store.cardsOf(selectedDeck.id),
+                                survival = survivalMode,
+                                onAnswered = { card, correct -> store.recordAnswer(card, correct) },
+                                onFinished = { result ->
+                                    sessionResult = result
+                                    currentScreen = Screen.RESULTS
+                                },
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        } else {
+                            ReviewScreen(
+                                cards = store.cardsOf(selectedDeck.id),
+                                type = reviewType,
+                                survival = survivalMode,
+                                onAnswered = { card, correct -> store.recordAnswer(card, correct) },
+                                onFinished = { result ->
+                                    sessionResult = result
+                                    currentScreen = Screen.RESULTS
+                                },
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
                     }
                 }
                 Screen.RESULTS -> {
