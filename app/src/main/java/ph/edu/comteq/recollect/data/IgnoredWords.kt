@@ -12,7 +12,9 @@ val ignoredWords = setOf(
     // Conjunctions and linking words
     "and", "or", "but", "so", "that", "which", "than", "then",
     // Pronouns and pointers
-    "it", "its", "this", "these", "those", "they", "them", "their"
+    "it", "its", "this", "these", "those", "they", "them", "their",
+    // Extra filler words common in descriptions
+    "while", "when", "where", "often", "also", "such", "called", "known", "each", "other"
 )
 
 // A word is letters or digits, and may have an inner ' or - (Android's, Lapu-Lapu)

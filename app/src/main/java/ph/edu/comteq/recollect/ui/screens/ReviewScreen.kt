@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -30,8 +32,10 @@ import ph.edu.comteq.recollect.data.SessionResult
 import ph.edu.comteq.recollect.data.isIgnoredWord
 import ph.edu.comteq.recollect.data.wordPattern
 import ph.edu.comteq.recollect.model.ReviewType
+import ph.edu.comteq.recollect.ui.components.TimerBar
 import ph.edu.comteq.recollect.ui.theme.CorrectGreen
 import ph.edu.comteq.recollect.ui.theme.WrongRed
+import ph.edu.comteq.recollect.util.Haptics
 import kotlin.random.Random
 
 // Compares typed answer with title case-insensitively.
@@ -78,24 +82,39 @@ data class BlankQuestion(
     val answer: String
 )
 
-// Generates a fill-in-the-blank question by masking a non-ignored keyword in the description.
+// A word worth hiding: not a filler word, and not a tiny word like "La" or "Me".
+// Short all-capital words (RAM, CPU) and numbers still count.
+fun isImportantWord(word: String): Boolean {
+    if (isIgnoredWord(word)) return false
+    val isAcronym = word.length >= 2 && word.all { it.isUpperCase() || it.isDigit() }
+    val hasDigit = word.any { it.isDigit() }
+    return word.length >= 4 || isAcronym || hasDigit
+}
+
 fun buildBlank(card: Flashcard): BlankQuestion {
     val words = wordPattern.findAll(card.description).toList()
+    val important = words.filter { isImportantWord(it.value) }
     val keywords = words.filter { !isIgnoredWord(it.value) }
-    val chosen = keywords.ifEmpty { words }.randomOrNull()
-        ?: return BlankQuestion(card.description, card.title)
+
+    // Best: important words. Then any non-filler word. Last resort: any word.
+    val chosen = important.ifEmpty { keywords }.ifEmpty { words }.randomOrNull()
+        ?: return BlankQuestion("_____", card.description.trim()) // description has no words at all
+
+    // Only this one spot is hidden. Other copies of the same word stay visible.
     val hidden = card.description.replaceRange(chosen.range, "_____")
     return BlankQuestion(hidden, chosen.value)
 }
 
 // Initial life count for survival mode.
 const val STARTING_LIVES = 3
+const val SECONDS_PER_CARD = 15
 
 @Composable
 fun ReviewScreen(
     cards: List<Flashcard>,
     type: ReviewType,
     survival: Boolean,
+    timed: Boolean,
     onAnswered: (Flashcard, Boolean) -> Unit,
     onFinished: (SessionResult) -> Unit,
     modifier: Modifier = Modifier
@@ -109,6 +128,9 @@ fun ReviewScreen(
     var score by remember { mutableStateOf(0) }
     var lives by remember { mutableStateOf(STARTING_LIVES) }
     val missed = remember { mutableStateListOf<Flashcard>() }
+    val context = LocalContext.current
+    var secondsLeft by remember { mutableStateOf(SECONDS_PER_CARD) }
+    var timedOut by remember { mutableStateOf(false) }
 
     // Determines current card or ends session when out of cards or lives.
     val outOfLives = survival && lives == 0 && wasCorrect == null
@@ -129,6 +151,7 @@ fun ReviewScreen(
         if (correct) {
             score++
         } else {
+            Haptics.vibrate(context, 200)
             missed.add(card)
             if (survival) lives--
         }
@@ -141,6 +164,7 @@ fun ReviewScreen(
         picked = null
         pickedTrue = null
         wasCorrect = null
+        timedOut = false
     }
 
     val sessionOver = sessionCards.isNotEmpty() && card == null
@@ -155,6 +179,23 @@ fun ReviewScreen(
         if (result != null) {
             delay(if (result) 1000L else 2500L)
             goToNextCard()
+        }
+    }
+
+    // Time Trial: counts down once per second while the card waits for an answer.
+    // It restarts for every new card and stops as soon as the card is answered.
+    LaunchedEffect(index, wasCorrect) {
+        if (timed && wasCorrect == null && card != null) {
+            secondsLeft = SECONDS_PER_CARD
+            while (secondsLeft > 0) {
+                delay(1000L)
+                secondsLeft--
+                // one short vibration per second for the last 5 seconds
+                if (secondsLeft in 1..5) Haptics.vibrate(context, 100)
+            }
+            // time is up: counts as a wrong answer (and costs a life in Survival)
+            timedOut = true
+            recordResult(card, false)
         }
     }
 
@@ -175,8 +216,26 @@ fun ReviewScreen(
                     Text("Lives: " + "❤\uFE0F".repeat(lives))
                 }
             }
+            if (timed) {
+                item {
+                    TimerBar(
+                        secondsLeft = secondsLeft,
+                        totalSeconds = SECONDS_PER_CARD
+                    )
+                }
+            }
             item {
                 Text("Card $position of ${sessionCards.size}")
+            }
+            if (type == ReviewType.FILL_IN_THE_BLANK) {
+                item {
+                    Text(
+                        text = card.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
             item {
                 Text(
@@ -267,7 +326,11 @@ fun ReviewScreen(
                 Text(
                     text = when (wasCorrect) {
                         true -> "Correct!"
-                        false -> "Incorrect. The answer is: $rightAnswer"
+                        false -> if (timedOut) {
+                            "Time's up! The answer is: $rightAnswer"
+                        } else {
+                            "Incorrect. The answer is: $rightAnswer"
+                        }
                         null -> " "
                     },
                     color = if (wasCorrect == false) WrongRed else CorrectGreen,
