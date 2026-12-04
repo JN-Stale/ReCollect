@@ -61,7 +61,14 @@ fun StartReviewDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 SectionLabel(text = "Review type")
-                ReviewType.entries.forEach { type ->
+                listOf(
+                    ReviewType.IDENTIFICATION,
+                    ReviewType.MULTIPLE_CHOICE,
+                    ReviewType.FILL_IN_THE_BLANK,
+                    ReviewType.ENUMERATION,
+                    ReviewType.TRUE_OR_FALSE,
+                    ReviewType.DEFINITION
+                ).forEach { type ->
                     OptionRow(
                         label = type.label,
                         description = null,

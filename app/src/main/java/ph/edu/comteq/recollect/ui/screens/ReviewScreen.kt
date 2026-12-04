@@ -36,6 +36,7 @@ import ph.edu.comteq.recollect.ui.components.TimerBar
 import ph.edu.comteq.recollect.ui.theme.CorrectGreen
 import ph.edu.comteq.recollect.ui.theme.WrongRed
 import ph.edu.comteq.recollect.util.Haptics
+import kotlin.math.ceil
 import kotlin.random.Random
 
 // Compares typed answer with title case-insensitively.
@@ -105,6 +106,34 @@ fun buildBlank(card: Flashcard): BlankQuestion {
     return BlankQuestion(hidden, chosen.value)
 }
 
+// Definition: the share of the description's key words the answer must contain.
+// Raise it to make Definition harder, lower it to make it easier.
+const val DEFINITION_PASS_RATIO = 0.6
+
+// The key words of a description, lowercase and without duplicates
+fun definitionKeywords(description: String): Set<String> {
+    val words = wordPattern.findAll(description).map { it.value }.toList()
+    val important = words.filter { isImportantWord(it) }
+    val keywords = words.filter { !isIgnoredWord(it) }
+
+    // Best: important words. Then any non-filler word. Last resort: any word.
+    return important.ifEmpty { keywords }.ifEmpty { words }
+        .map { it.lowercase() }
+        .toSet()
+}
+
+// Counts the description's key words found in the typed answer.
+// Word order and extra words don't matter, but spelling does.
+fun isCorrectDefinition(typed: String, description: String): Boolean {
+    val keywords = definitionKeywords(description)
+    if (keywords.isEmpty()) return false
+
+    val typedWords = wordPattern.findAll(typed).map { it.value.lowercase() }.toSet()
+    val found = keywords.count { it in typedWords }
+    val needed = maxOf(1, ceil(keywords.size * DEFINITION_PASS_RATIO).toInt())
+    return found >= needed
+}
+
 // Initial life count for survival mode.
 const val STARTING_LIVES = 3
 const val SECONDS_PER_CARD = 15
@@ -139,10 +168,10 @@ fun ReviewScreen(
 
     // Caches fill-in-the-blank question and determines expected answer per card.
     val blank = remember(card?.id) { card?.let { buildBlank(it) } }
-    val rightAnswer = if (type == ReviewType.FILL_IN_THE_BLANK && blank != null) {
-        blank.answer
-    } else {
-        card?.title ?: ""
+    val rightAnswer = when {
+        type == ReviewType.FILL_IN_THE_BLANK && blank != null -> blank.answer
+        type == ReviewType.DEFINITION -> card?.description ?: ""
+        else -> card?.title ?: ""
     }
 
     // Records the answer result and updates state.
@@ -239,10 +268,10 @@ fun ReviewScreen(
             }
             item {
                 Text(
-                    text = if (type == ReviewType.FILL_IN_THE_BLANK && blank != null) {
-                        blank.text
-                    } else {
-                        card.description
+                    text = when {
+                        type == ReviewType.FILL_IN_THE_BLANK && blank != null -> blank.text
+                        type == ReviewType.DEFINITION -> card.title
+                        else -> card.description
                     },
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
@@ -314,8 +343,11 @@ fun ReviewScreen(
                     OutlinedTextField(
                         value = typed,
                         onValueChange = { typed = it },
-                        label = { Text("Your answer") },
-                        singleLine = true,
+                        label = {
+                            Text(if (type == ReviewType.DEFINITION) "Your definition" else "Your answer")
+                        },
+                        singleLine = type != ReviewType.DEFINITION,
+                        minLines = if (type == ReviewType.DEFINITION) 3 else 1,
                         enabled = wasCorrect == null,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -346,7 +378,12 @@ fun ReviewScreen(
                     Button(
                         onClick = {
                             if (wasCorrect == null) {
-                                recordResult(card, isCorrectAnswer(typed, rightAnswer))
+                                val correct = if (type == ReviewType.DEFINITION) {
+                                    isCorrectDefinition(typed, card.description)
+                                } else {
+                                    isCorrectAnswer(typed, rightAnswer)
+                                }
+                                recordResult(card, correct)
                             } else {
                                 goToNextCard()
                             }
