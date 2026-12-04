@@ -2,8 +2,10 @@ package ph.edu.comteq.recollect.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -34,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -41,7 +46,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import ph.edu.comteq.recollect.R
 import ph.edu.comteq.recollect.data.Deck
 import ph.edu.comteq.recollect.data.SessionResult
@@ -56,6 +63,8 @@ import ph.edu.comteq.recollect.ui.screens.EnumerationScreen
 import ph.edu.comteq.recollect.ui.screens.ResultsScreen
 import ph.edu.comteq.recollect.ui.screens.ReviewScreen
 import ph.edu.comteq.recollect.ui.theme.ReCollectTheme
+import ph.edu.comteq.recollect.ui.theme.CorrectGreen
+import ph.edu.comteq.recollect.ui.theme.WrongRed
 import ph.edu.comteq.recollect.util.buildDeckText
 import ph.edu.comteq.recollect.util.shareText
 import ph.edu.comteq.recollect.viewmodel.FlashcardViewModel
@@ -97,12 +106,23 @@ fun ReCollectApp() {
     var showEndReviewDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var messageJob by remember { mutableStateOf<Job?>(null) }
+    var messageIsError by remember { mutableStateOf(false) }
 
-    // Shows a short message at the bottom. A new message replaces the old one.
-    fun showMessage(text: String) {
-        snackbarHostState.currentSnackbarData?.dismiss()
-        scope.launch {
-            snackbarHostState.showSnackbar(text)
+    // Shows a message at the top for 3 seconds. A new message replaces the old one.
+    // Green for success, red when isError is true.
+    fun showMessage(text: String, isError: Boolean = false) {
+        messageJob?.cancel()
+        messageIsError = isError
+        messageJob = scope.launch {
+            // Indefinite, because the built-in Short lasts about 4 seconds.
+            // withTimeoutOrNull stops it (and hides it) after exactly 3.
+            withTimeoutOrNull(3000L) {
+                snackbarHostState.showSnackbar(
+                    message = text,
+                    duration = SnackbarDuration.Indefinite
+                )
+            }
         }
     }
 
@@ -123,7 +143,6 @@ fun ReCollectApp() {
     ReCollectTheme(darkTheme = isDarkTheme) {
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 TopAppBar(
                     scrollBehavior = scrollBehavior,
@@ -197,7 +216,7 @@ fun ReCollectApp() {
                                 onClick = {
                                     val deckCards = store.cardsOf(selectedDeck.id)
                                     if (deckCards.isEmpty()) {
-                                        showMessage("This deck has no cards to share")
+                                        showMessage("This deck has no cards to share", isError = true)
                                     } else {
                                         shareText(context, buildDeckText(selectedDeck, deckCards))
                                     }
@@ -213,8 +232,9 @@ fun ReCollectApp() {
                 )
             }
         ) { innerPadding ->
-            // Show a different screen depending on currentScreen
-            when (currentScreen) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                // Show a different screen depending on currentScreen
+                when (currentScreen) {
                 Screen.DECK_LIST -> DeckListScreen(
                     store = store,
                     modifier = Modifier.padding(innerPadding),
@@ -311,6 +331,22 @@ fun ReCollectApp() {
                 Screen.ABOUT -> AboutScreen(
                     modifier = Modifier.padding(innerPadding)
                 )
+                }
+
+                // Messages sit just below the header, over the content
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(innerPadding)
+                        .padding(top = 8.dp, start = 16.dp, end = 16.dp)
+                ) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = if (messageIsError) WrongRed else CorrectGreen,
+                        contentColor = Color.White
+                    )
+                }
             }
         }
 
