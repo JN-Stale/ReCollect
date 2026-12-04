@@ -2,6 +2,7 @@ package ph.edu.comteq.recollect.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,6 +60,16 @@ fun buildChoices(card: Flashcard, deckCards: List<Flashcard>): List<String> {
     return (others + card.title).shuffled()
 }
 
+// Generates a true or false statement for a card by selecting its title or a distractor.
+fun buildStatement(card: Flashcard, deckCards: List<Flashcard>): Pair<String, Boolean> {
+    val others = deckCards.filter { !it.title.equals(card.title, ignoreCase = true) }
+    return if (others.isEmpty() || Random.nextBoolean()) {
+        Pair(card.title, true)
+    } else {
+        Pair(others.random().title, false)
+    }
+}
+
 // Initial life count for survival mode.
 const val STARTING_LIVES = 3
 
@@ -75,6 +86,7 @@ fun ReviewScreen(
     var index by remember { mutableStateOf(0) }
     var typed by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<String?>(null) }
+    var pickedTrue by remember { mutableStateOf<Boolean?>(null) }
     var wasCorrect by remember { mutableStateOf<Boolean?>(null) }
     var score by remember { mutableStateOf(0) }
     var lives by remember { mutableStateOf(STARTING_LIVES) }
@@ -101,6 +113,7 @@ fun ReviewScreen(
         index++
         typed = ""
         picked = null
+        pickedTrue = null
         wasCorrect = null
     }
 
@@ -169,6 +182,43 @@ fun ReviewScreen(
                         }
                     }
                 }
+            } else if (type == ReviewType.TRUE_OR_FALSE) {
+                item {
+                    // Caches true or false statement per card.
+                    val statement = remember(card.id) { buildStatement(card, sessionCards) }
+                    val shownTitle = statement.first
+                    val isPairCorrect = statement.second
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Is the answer \"$shownTitle\"?",
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            listOf(true, false).forEach { choice ->
+                                ChoiceButton(
+                                    text = if (choice) "True" else "False",
+                                    isRightChoice = choice == isPairCorrect,
+                                    isPicked = choice == pickedTrue,
+                                    answered = wasCorrect != null,
+                                    onClick = {
+                                        pickedTrue = choice
+                                        recordResult(card, choice == isPairCorrect)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
             } else {
                 // Text input field for non-choice review types.
                 item {
@@ -196,7 +246,8 @@ fun ReviewScreen(
             }
 
             // Controls visibility of check/next button.
-            val showButton = type != ReviewType.MULTIPLE_CHOICE || wasCorrect != null
+            val showButton = (type != ReviewType.MULTIPLE_CHOICE && type != ReviewType.TRUE_OR_FALSE) ||
+                wasCorrect != null
             if (showButton) {
                 item {
                     Button(
@@ -216,14 +267,15 @@ fun ReviewScreen(
     }
 }
 
-// Renders a styled multiple choice option button.
+// Renders a styled option button.
 @Composable
 private fun ChoiceButton(
     text: String,
     isRightChoice: Boolean,
     isPicked: Boolean,
     answered: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth()
 ) {
     val showsResult = answered && (isRightChoice || isPicked)
     val containerColor = when {
@@ -240,7 +292,7 @@ private fun ChoiceButton(
             containerColor = containerColor,
             contentColor = if (showsResult) Color.White else MaterialTheme.colorScheme.onPrimary
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier
     ) {
         Text(text)
     }
