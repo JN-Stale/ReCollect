@@ -1,4 +1,4 @@
-package ph.edu.comteq.recollect
+package ph.edu.comteq.recollect.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ph.edu.comteq.recollect.data.SessionResult
 import kotlin.math.roundToInt
 
 @Composable

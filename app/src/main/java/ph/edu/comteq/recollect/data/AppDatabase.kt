@@ -1,4 +1,4 @@
-package ph.edu.comteq.recollect
+package ph.edu.comteq.recollect.data
 
 import android.content.Context
 import androidx.room.Database

@@ -1,4 +1,4 @@
-package ph.edu.comteq.recollect
+package ph.edu.comteq.recollect.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -10,20 +10,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +30,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import ph.edu.comteq.recollect.R
+import ph.edu.comteq.recollect.data.Deck
+import ph.edu.comteq.recollect.data.ReviewMode
+import ph.edu.comteq.recollect.data.SessionResult
+import ph.edu.comteq.recollect.ui.components.StartReviewDialog
+import ph.edu.comteq.recollect.ui.screens.AboutScreen
+import ph.edu.comteq.recollect.ui.screens.CardFormScreen
+import ph.edu.comteq.recollect.ui.screens.DeckDetailScreen
+import ph.edu.comteq.recollect.ui.screens.DeckListScreen
+import ph.edu.comteq.recollect.ui.screens.ResultsScreen
+import ph.edu.comteq.recollect.ui.screens.ReviewScreen
 import ph.edu.comteq.recollect.ui.theme.ReCollectTheme
+import ph.edu.comteq.recollect.viewmodel.FlashcardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -222,37 +232,13 @@ fun ReCollectApp() {
 
         // Mode selection dialog when a deck is chosen to review
         modeDeck?.let { deck ->
-            AlertDialog(
-                onDismissRequest = { modeDeck = null },          // tap outside to cancel
-                title = {
-                    Text("Start review")
-                },
-                text = {
-                    Text("Survival gives you 3 lives and ends when they run out.")
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            selectedDeckId = deck.id
-                            survivalMode = true
-                            modeDeck = null
-                            currentScreen = Screen.REVIEW
-                        }
-                    ) {
-                        Text("Survival")
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            selectedDeckId = deck.id
-                            survivalMode = false
-                            modeDeck = null
-                            currentScreen = Screen.REVIEW
-                        }
-                    ) {
-                        Text("Normal")
-                    }
+            StartReviewDialog(
+                onDismissRequest = { modeDeck = null },
+                onConfirm = { mode, _ ->
+                    selectedDeckId = deck.id
+                    survivalMode = (mode == ReviewMode.SURVIVAL)
+                    modeDeck = null
+                    currentScreen = Screen.REVIEW
                 }
             )
         }

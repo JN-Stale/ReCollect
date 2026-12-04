@@ -1,4 +1,4 @@
-package ph.edu.comteq.recollect
+package ph.edu.comteq.recollect.ui.navigation
 
 // Every screen the app can show. add more entries in development.
 enum class Screen {

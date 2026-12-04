@@ -1,4 +1,4 @@
-package ph.edu.comteq.recollect
+package ph.edu.comteq.recollect.data
 
 import androidx.room.Entity
 import androidx.room.ForeignKey

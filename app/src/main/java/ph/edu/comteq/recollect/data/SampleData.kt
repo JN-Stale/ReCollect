@@ -1,4 +1,4 @@
-package ph.edu.comteq.recollect
+package ph.edu.comteq.recollect.data
 
 // Sample data, added once when the database is first created.
 // Deck ids are fixed (1, 2, 3) so each card can point at its deck.

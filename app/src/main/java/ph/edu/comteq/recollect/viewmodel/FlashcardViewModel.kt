@@ -1,4 +1,4 @@
-package ph.edu.comteq.recollect
+package ph.edu.comteq.recollect.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import ph.edu.comteq.recollect.data.AppDatabase
+import ph.edu.comteq.recollect.data.Deck
+import ph.edu.comteq.recollect.data.Flashcard
 
 // Holds all deck/card logic.
 class FlashcardViewModel(

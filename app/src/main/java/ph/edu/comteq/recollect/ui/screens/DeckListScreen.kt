@@ -1,4 +1,4 @@
-package ph.edu.comteq.recollect
+package ph.edu.comteq.recollect.ui.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ph.edu.comteq.recollect.data.Deck
 import ph.edu.comteq.recollect.ui.components.AddAndTopButtons
+import ph.edu.comteq.recollect.viewmodel.FlashcardViewModel
 
 @Composable
 fun DeckListScreen(
