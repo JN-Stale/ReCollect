@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ph.edu.comteq.recollect.data.Flashcard
 import ph.edu.comteq.recollect.data.SessionResult
+import ph.edu.comteq.recollect.data.isIgnoredWord
+import ph.edu.comteq.recollect.data.wordPattern
 import ph.edu.comteq.recollect.model.ReviewType
 import ph.edu.comteq.recollect.ui.theme.CorrectGreen
 import ph.edu.comteq.recollect.ui.theme.WrongRed
@@ -70,6 +72,22 @@ fun buildStatement(card: Flashcard, deckCards: List<Flashcard>): Pair<String, Bo
     }
 }
 
+// Holds fill-in-the-blank question prompt text and hidden word answer.
+data class BlankQuestion(
+    val text: String,
+    val answer: String
+)
+
+// Generates a fill-in-the-blank question by masking a non-ignored keyword in the description.
+fun buildBlank(card: Flashcard): BlankQuestion {
+    val words = wordPattern.findAll(card.description).toList()
+    val keywords = words.filter { !isIgnoredWord(it.value) }
+    val chosen = keywords.ifEmpty { words }.randomOrNull()
+        ?: return BlankQuestion(card.description, card.title)
+    val hidden = card.description.replaceRange(chosen.range, "_____")
+    return BlankQuestion(hidden, chosen.value)
+}
+
 // Initial life count for survival mode.
 const val STARTING_LIVES = 3
 
@@ -96,6 +114,14 @@ fun ReviewScreen(
     val outOfLives = survival && lives == 0 && wasCorrect == null
     val card = if (outOfLives) null else sessionCards.getOrNull(index)
     val position = index + 1
+
+    // Caches fill-in-the-blank question and determines expected answer per card.
+    val blank = remember(card?.id) { card?.let { buildBlank(it) } }
+    val rightAnswer = if (type == ReviewType.FILL_IN_THE_BLANK && blank != null) {
+        blank.answer
+    } else {
+        card?.title ?: ""
+    }
 
     // Records the answer result and updates state.
     fun recordResult(card: Flashcard, correct: Boolean) {
@@ -154,7 +180,11 @@ fun ReviewScreen(
             }
             item {
                 Text(
-                    text = card.description,
+                    text = if (type == ReviewType.FILL_IN_THE_BLANK && blank != null) {
+                        blank.text
+                    } else {
+                        card.description
+                    },
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center
                 )
@@ -237,7 +267,7 @@ fun ReviewScreen(
                 Text(
                     text = when (wasCorrect) {
                         true -> "Correct!"
-                        false -> "Incorrect. The answer is: ${card.title}"
+                        false -> "Incorrect. The answer is: $rightAnswer"
                         null -> " "
                     },
                     color = if (wasCorrect == false) WrongRed else CorrectGreen,
@@ -253,7 +283,7 @@ fun ReviewScreen(
                     Button(
                         onClick = {
                             if (wasCorrect == null) {
-                                recordResult(card, isCorrectAnswer(typed, card.title))
+                                recordResult(card, isCorrectAnswer(typed, rightAnswer))
                             } else {
                                 goToNextCard()
                             }
