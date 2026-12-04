@@ -34,8 +34,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ph.edu.comteq.recollect.R
 import ph.edu.comteq.recollect.data.Deck
-import ph.edu.comteq.recollect.data.ReviewMode
 import ph.edu.comteq.recollect.data.SessionResult
+import ph.edu.comteq.recollect.model.ReviewMode
+import ph.edu.comteq.recollect.model.ReviewType
 import ph.edu.comteq.recollect.ui.components.StartReviewDialog
 import ph.edu.comteq.recollect.ui.screens.AboutScreen
 import ph.edu.comteq.recollect.ui.screens.CardFormScreen
@@ -63,6 +64,7 @@ fun ReCollectApp() {
     val selectedDeck = decks.find { it.id == selectedDeckId } // null if nothing matches
     var modeDeck by remember { mutableStateOf<Deck?>(null) } // deck waiting for a mode choice
     var survivalMode by remember { mutableStateOf(false) } // the chosen mode
+    var reviewType by remember { mutableStateOf(ReviewType.IDENTIFICATION) } // the chosen review type
     // The id of the card being edited. null means we're adding a new card.
     var editingCardId by remember { mutableStateOf<Int?>(null) }
     val editingCard = cards.find { it.id == editingCardId } // null when adding
@@ -204,6 +206,7 @@ fun ReCollectApp() {
                     if (selectedDeck != null) {
                         ReviewScreen(
                             cards = store.cardsOf(selectedDeck.id),
+                            type = reviewType,
                             survival = survivalMode,
                             onAnswered = { card, correct -> store.recordAnswer(card, correct) },
                             onFinished = { result ->
@@ -232,11 +235,14 @@ fun ReCollectApp() {
 
         // Mode selection dialog when a deck is chosen to review
         modeDeck?.let { deck ->
+            val cardsInDeck = store.cardsOf(deck.id)
             StartReviewDialog(
-                onDismissRequest = { modeDeck = null },
-                onConfirm = { mode, _ ->
+                cardCount = cardsInDeck.size,
+                onDismiss = { modeDeck = null },
+                onStart = { type, mode ->
                     selectedDeckId = deck.id
                     survivalMode = (mode == ReviewMode.SURVIVAL)
+                    reviewType = type
                     modeDeck = null
                     currentScreen = Screen.REVIEW
                 }

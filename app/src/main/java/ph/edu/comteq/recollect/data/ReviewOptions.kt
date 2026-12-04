@@ -1,11 +1,3 @@
 package ph.edu.comteq.recollect.data
 
-enum class ReviewMode {
-    NORMAL,
-    SURVIVAL
-}
-
-enum class ReviewType {
-    ALL,
-    DUE
-}
+// Moved to ph.edu.comteq.recollect.model.ReviewOptions

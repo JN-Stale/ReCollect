@@ -1,11 +1,13 @@
 package ph.edu.comteq.recollect.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,58 +20,89 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import ph.edu.comteq.recollect.data.Flashcard
 import ph.edu.comteq.recollect.data.SessionResult
+import ph.edu.comteq.recollect.model.ReviewType
+import ph.edu.comteq.recollect.ui.theme.CorrectGreen
+import ph.edu.comteq.recollect.ui.theme.WrongRed
 import kotlin.random.Random
 
-// Case-insensitive, ignores spaces at the start and end
+// Compares typed answer with title case-insensitively.
 fun isCorrectAnswer(typed: String, title: String): Boolean =
     typed.trim().equals(title.trim(), ignoreCase = true)
 
-// How often a card should come up. New cards start at 3, each miss adds 2,
-// each correct answer takes away 1, and the weight never drops below 1.
+// Calculates card review weight based on accuracy history.
 fun reviewWeight(card: Flashcard): Int {
     return maxOf(1, 3 + 2 * card.timesIncorrect - card.timesCorrect)
 }
 
-// Random order, but cards with a bigger weight tend to come first.
-// Score is weight x a random number between 0 and 1. Highest score goes first.
+// Sorts cards in weighted pseudo-random review order.
 fun weightedOrder(cards: List<Flashcard>): List<Flashcard> {
-    // One random score per card, worked out once before sorting
     val scores = cards.associateWith { card ->
         reviewWeight(card) * Random.nextDouble()
     }
     return cards.sortedByDescending { card -> scores.getValue(card) }
 }
 
-// For lives
+// Generates multiple choice options containing the correct answer and distractor titles.
+fun buildChoices(card: Flashcard, deckCards: List<Flashcard>): List<String> {
+    val others = deckCards
+        .filter { !it.title.equals(card.title, ignoreCase = true) }
+        .map { it.title }
+        .distinct()
+        .shuffled()
+        .take(3)
+    return (others + card.title).shuffled()
+}
+
+// Initial life count for survival mode.
 const val STARTING_LIVES = 3
 
 @Composable
 fun ReviewScreen(
     cards: List<Flashcard>,
-    survival: Boolean, // true = Survival mode
+    type: ReviewType,
+    survival: Boolean,
     onAnswered: (Flashcard, Boolean) -> Unit,
     onFinished: (SessionResult) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val sessionCards = remember { weightedOrder(cards) }   // random order each session
+    val sessionCards = remember { weightedOrder(cards) }
     var index by remember { mutableStateOf(0) }
     var typed by remember { mutableStateOf("") }
+    var picked by remember { mutableStateOf<String?>(null) }
     var wasCorrect by remember { mutableStateOf<Boolean?>(null) }
     var score by remember { mutableStateOf(0) }
     var lives by remember { mutableStateOf(STARTING_LIVES) }
     val missed = remember { mutableStateListOf<Flashcard>() }
 
-    // No card means the session is over. In Survival mode it also ends
-    // when lives hit 0, but only after the feedback is done (wasCorrect == null),
-    // so the player still sees the right answer for the last mistake.
+    // Determines current card or ends session when out of cards or lives.
     val outOfLives = survival && lives == 0 && wasCorrect == null
     val card = if (outOfLives) null else sessionCards.getOrNull(index)
     val position = index + 1
+
+    // Records the answer result and updates state.
+    fun recordResult(card: Flashcard, correct: Boolean) {
+        wasCorrect = correct
+        if (correct) {
+            score++
+        } else {
+            missed.add(card)
+            if (survival) lives--
+        }
+        onAnswered(card, correct)
+    }
+
+    fun goToNextCard() {
+        index++
+        typed = ""
+        picked = null
+        wasCorrect = null
+    }
 
     val sessionOver = sessionCards.isNotEmpty() && card == null
     LaunchedEffect(sessionOver) {
@@ -82,9 +115,7 @@ fun ReviewScreen(
         val result = wasCorrect
         if (result != null) {
             delay(if (result) 1000L else 2500L)
-            index++
-            typed = ""
-            wasCorrect = null
+            goToNextCard()
         }
     }
 
@@ -115,54 +146,102 @@ fun ReviewScreen(
                     textAlign = TextAlign.Center
                 )
             }
-            item {
-                OutlinedTextField(
-                    value = typed,
-                    onValueChange = { typed = it },
-                    label = { Text("Your answer") },
-                    singleLine = true,
-                    enabled = wasCorrect == null,
-                    modifier = Modifier.fillMaxWidth()
-                )
+
+            if (type == ReviewType.MULTIPLE_CHOICE) {
+                item {
+                    // Caches multiple choice options per card.
+                    val choices = remember(card.id) { buildChoices(card, sessionCards) }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        choices.forEach { choice ->
+                            ChoiceButton(
+                                text = choice,
+                                isRightChoice = choice == card.title,
+                                isPicked = choice == picked,
+                                answered = wasCorrect != null,
+                                onClick = {
+                                    picked = choice
+                                    recordResult(card, choice == card.title)
+                                }
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Text input field for non-choice review types.
+                item {
+                    OutlinedTextField(
+                        value = typed,
+                        onValueChange = { typed = it },
+                        label = { Text("Your answer") },
+                        singleLine = true,
+                        enabled = wasCorrect == null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
+
             item {
                 Text(
                     text = when (wasCorrect) {
                         true -> "Correct!"
                         false -> "Incorrect. The answer is: ${card.title}"
-                        null -> " " // keeps the space so nothing jumps
+                        null -> " "
                     },
-                    color = if (wasCorrect == false) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
+                    color = if (wasCorrect == false) WrongRed else CorrectGreen,
                     textAlign = TextAlign.Center
                 )
             }
-            item {
-                Button(
-                    onClick = {
-                        if (wasCorrect == null) {
-                            val correct = isCorrectAnswer(typed, card.title)
-                            wasCorrect = correct
-                            if (correct) {
-                                score++
+
+            // Controls visibility of check/next button.
+            val showButton = type != ReviewType.MULTIPLE_CHOICE || wasCorrect != null
+            if (showButton) {
+                item {
+                    Button(
+                        onClick = {
+                            if (wasCorrect == null) {
+                                recordResult(card, isCorrectAnswer(typed, card.title))
                             } else {
-                                missed.add(card)
-                                if (survival) lives--
+                                goToNextCard()
                             }
-                            onAnswered(card, correct)
-                        } else {
-                            index++
-                            typed = ""
-                            wasCorrect = null
                         }
+                    ) {
+                        Text(if (wasCorrect == null) "Check" else "Next")
                     }
-                ) {
-                    Text(if (wasCorrect == null) "Check" else "Next")
                 }
             }
         }
+    }
+}
+
+// Renders a styled multiple choice option button.
+@Composable
+private fun ChoiceButton(
+    text: String,
+    isRightChoice: Boolean,
+    isPicked: Boolean,
+    answered: Boolean,
+    onClick: () -> Unit
+) {
+    val showsResult = answered && (isRightChoice || isPicked)
+    val containerColor = when {
+        answered && isRightChoice -> CorrectGreen
+        answered && isPicked -> WrongRed
+        else -> MaterialTheme.colorScheme.primary
+    }
+
+    Button(
+        onClick = {
+            if (!answered) onClick()
+        },
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = if (showsResult) Color.White else MaterialTheme.colorScheme.onPrimary
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(text)
     }
 }
