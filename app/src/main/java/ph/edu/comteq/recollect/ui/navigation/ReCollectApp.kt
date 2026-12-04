@@ -65,6 +65,7 @@ fun ReCollectApp() {
     val selectedDeck = decks.find { it.id == selectedDeckId } // null if nothing matches
     var modeDeck by remember { mutableStateOf<Deck?>(null) } // deck waiting for a mode choice
     var survivalMode by remember { mutableStateOf(false) } // the chosen mode
+    var timedMode by remember { mutableStateOf(false) }
     var reviewType by remember { mutableStateOf(ReviewType.IDENTIFICATION) } // the chosen review type
     // The id of the card being edited. null means we're adding a new card.
     var editingCardId by remember { mutableStateOf<Int?>(null) }
@@ -209,6 +210,7 @@ fun ReCollectApp() {
                             EnumerationScreen(
                                 cards = store.cardsOf(selectedDeck.id),
                                 survival = survivalMode,
+                                timed = timedMode,
                                 onAnswered = { card, correct -> store.recordAnswer(card, correct) },
                                 onFinished = { result ->
                                     sessionResult = result
@@ -221,6 +223,7 @@ fun ReCollectApp() {
                                 cards = store.cardsOf(selectedDeck.id),
                                 type = reviewType,
                                 survival = survivalMode,
+                                timed = timedMode,
                                 onAnswered = { card, correct -> store.recordAnswer(card, correct) },
                                 onFinished = { result ->
                                     sessionResult = result
@@ -255,7 +258,8 @@ fun ReCollectApp() {
                 onDismiss = { modeDeck = null },
                 onStart = { type, mode ->
                     selectedDeckId = deck.id
-                    survivalMode = (mode == ReviewMode.SURVIVAL)
+                    survivalMode = mode == ReviewMode.SURVIVAL || mode == ReviewMode.TIME_SURVIVAL
+                    timedMode = mode == ReviewMode.TIME_TRIAL || mode == ReviewMode.TIME_SURVIVAL
                     reviewType = type
                     modeDeck = null
                     currentScreen = Screen.REVIEW

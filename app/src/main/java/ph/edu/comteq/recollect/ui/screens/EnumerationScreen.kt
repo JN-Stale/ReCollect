@@ -13,24 +13,30 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import ph.edu.comteq.recollect.data.Flashcard
 import ph.edu.comteq.recollect.data.SessionResult
+import ph.edu.comteq.recollect.ui.components.TimerBar
 import ph.edu.comteq.recollect.ui.theme.CorrectGreen
 import ph.edu.comteq.recollect.ui.theme.WrongRed
+import ph.edu.comteq.recollect.util.Haptics
 
 // Screen for enumeration review mode where users type all deck titles one by one.
 @Composable
 fun EnumerationScreen(
     cards: List<Flashcard>,
     survival: Boolean,
+    timed: Boolean,
     onAnswered: (Flashcard, Boolean) -> Unit,
     onFinished: (SessionResult) -> Unit,
     modifier: Modifier = Modifier
@@ -41,6 +47,9 @@ fun EnumerationScreen(
     var feedbackIsGood by remember { mutableStateOf(true) }
     var lives by remember { mutableStateOf(STARTING_LIVES) }
     var finished by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var secondsLeft by remember { mutableStateOf(SECONDS_PER_CARD) }
+    var entryCount by remember { mutableStateOf(0) } // goes up after every entry, which restarts the clock
 
     // Finalizes review session and records stats for all deck cards.
     fun finish() {
@@ -72,12 +81,35 @@ fun EnumerationScreen(
         } else {
             feedback = "Not in this deck."
             feedbackIsGood = false
+            Haptics.vibrate(context, 200)
             if (survival) lives--
         }
         typed = ""
 
         if (found.size == cards.size || (survival && lives == 0)) {
             finish()
+        }
+        entryCount++
+    }
+
+    LaunchedEffect(entryCount, finished) {
+        if (timed && !finished && cards.isNotEmpty()) {
+            secondsLeft = SECONDS_PER_CARD
+            while (secondsLeft > 0) {
+                delay(1000L)
+                secondsLeft--
+                if (secondsLeft in 1..5) Haptics.vibrate(context, 100)
+            }
+            // time is up
+            feedback = "Time's up!"
+            feedbackIsGood = false
+            Haptics.vibrate(context, 200)
+            if (survival) {
+                lives--
+                if (lives == 0) finish() else entryCount++
+            } else {
+                finish()
+            }
         }
     }
 
@@ -99,6 +131,14 @@ fun EnumerationScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+            if (timed) {
+                item {
+                    TimerBar(
+                        secondsLeft = secondsLeft,
+                        totalSeconds = SECONDS_PER_CARD
+                    )
+                }
             }
             if (survival) {
                 item {
