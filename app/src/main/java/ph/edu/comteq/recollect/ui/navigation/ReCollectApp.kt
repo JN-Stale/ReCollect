@@ -54,6 +54,8 @@ import ph.edu.comteq.recollect.ui.screens.EnumerationScreen
 import ph.edu.comteq.recollect.ui.screens.ResultsScreen
 import ph.edu.comteq.recollect.ui.screens.ReviewScreen
 import ph.edu.comteq.recollect.ui.theme.ReCollectTheme
+import ph.edu.comteq.recollect.util.buildDeckText
+import ph.edu.comteq.recollect.util.shareText
 import ph.edu.comteq.recollect.viewmodel.FlashcardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -172,6 +174,23 @@ fun ReCollectApp() {
                                 Icon(
                                     imageVector = Icons.Default.Info,
                                     contentDescription = "About ReCollect"
+                                )
+                            }
+                        }
+                        if (currentScreen == Screen.DECK_DETAIL && selectedDeck != null) {
+                            IconButton(
+                                onClick = {
+                                    val deckCards = store.cardsOf(selectedDeck.id)
+                                    if (deckCards.isEmpty()) {
+                                        showMessage("This deck has no cards to share")
+                                    } else {
+                                        shareText(context, buildDeckText(selectedDeck, deckCards))
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Share deck"
                                 )
                             }
                         }
