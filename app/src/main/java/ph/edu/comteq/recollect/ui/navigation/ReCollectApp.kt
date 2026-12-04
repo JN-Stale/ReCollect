@@ -12,6 +12,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -30,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -75,6 +79,8 @@ fun ReCollectApp() {
     var editingCardId by remember { mutableStateOf<Int?>(null) }
     val editingCard = cards.find { it.id == editingCardId } // null when adding
     var sessionResult by remember { mutableStateOf<SessionResult?>(null) }
+    val context = LocalContext.current
+    var showEndReviewDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -88,10 +94,10 @@ fun ReCollectApp() {
 
     // used by the top bar arrow and the phone's Back button
     fun goBack() {
-        currentScreen = if (currentScreen == Screen.CARD_FORM) {
-            Screen.DECK_DETAIL
-        } else {
-            Screen.DECK_LIST
+        when (currentScreen) {
+            Screen.CARD_FORM -> currentScreen = Screen.DECK_DETAIL
+            Screen.REVIEW -> showEndReviewDialog = true
+            else -> currentScreen = Screen.DECK_LIST
         }
     }
 
@@ -233,6 +239,7 @@ fun ReCollectApp() {
                                 cards = store.cardsOf(selectedDeck.id),
                                 survival = survivalMode,
                                 timed = timedMode,
+                                paused = showEndReviewDialog,
                                 onAnswered = { card, correct -> store.recordAnswer(card, correct) },
                                 onFinished = { result ->
                                     sessionResult = result
@@ -246,6 +253,7 @@ fun ReCollectApp() {
                                 type = reviewType,
                                 survival = survivalMode,
                                 timed = timedMode,
+                                paused = showEndReviewDialog,
                                 onAnswered = { card, correct -> store.recordAnswer(card, correct) },
                                 onFinished = { result ->
                                     sessionResult = result
@@ -285,6 +293,33 @@ fun ReCollectApp() {
                     reviewType = type
                     modeDeck = null
                     currentScreen = Screen.REVIEW
+                }
+            )
+        }
+
+        if (showEndReviewDialog) {
+            AlertDialog(
+                onDismissRequest = { showEndReviewDialog = false },
+                title = {
+                    Text("End review?")
+                },
+                text = {
+                    Text("Your answers so far are saved, but this session will end without a results screen.")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showEndReviewDialog = false
+                            currentScreen = Screen.DECK_LIST
+                        }
+                    ) {
+                        Text("End review")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showEndReviewDialog = false }) {
+                        Text("Keep going")
+                    }
                 }
             )
         }

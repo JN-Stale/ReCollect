@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,6 +145,7 @@ fun ReviewScreen(
     type: ReviewType,
     survival: Boolean,
     timed: Boolean,
+    paused: Boolean,
     onAnswered: (Flashcard, Boolean) -> Unit,
     onFinished: (SessionResult) -> Unit,
     modifier: Modifier = Modifier
@@ -158,6 +160,7 @@ fun ReviewScreen(
     var lives by remember { mutableStateOf(STARTING_LIVES) }
     val missed = remember { mutableStateListOf<Flashcard>() }
     val context = LocalContext.current
+    val isPaused by rememberUpdatedState(paused) // always the latest value, even inside the timer
     var secondsLeft by remember { mutableStateOf(SECONDS_PER_CARD) }
     var timedOut by remember { mutableStateOf(false) }
 
@@ -218,6 +221,7 @@ fun ReviewScreen(
             secondsLeft = SECONDS_PER_CARD
             while (secondsLeft > 0) {
                 delay(1000L)
+                if (isPaused) continue // the end-review dialog is open, so the clock waits
                 secondsLeft--
                 // one short vibration per second for the last 5 seconds
                 if (secondsLeft in 1..5) Haptics.vibrate(context, 100)

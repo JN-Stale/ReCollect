@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +38,7 @@ fun EnumerationScreen(
     cards: List<Flashcard>,
     survival: Boolean,
     timed: Boolean,
+    paused: Boolean,
     onAnswered: (Flashcard, Boolean) -> Unit,
     onFinished: (SessionResult) -> Unit,
     modifier: Modifier = Modifier
@@ -48,6 +50,7 @@ fun EnumerationScreen(
     var lives by remember { mutableStateOf(STARTING_LIVES) }
     var finished by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val isPaused by rememberUpdatedState(paused) // always the latest value, even inside the timer
     var secondsLeft by remember { mutableStateOf(SECONDS_PER_CARD) }
     var entryCount by remember { mutableStateOf(0) } // goes up after every entry, which restarts the clock
 
@@ -56,8 +59,8 @@ fun EnumerationScreen(
         if (finished) return
         finished = true
         val missed = cards.filter { card -> found.none { it.id == card.id } }
-        cards.forEach { card ->
-            onAnswered(card, found.any { it.id == card.id })
+        cards.filter { card -> found.none { it.id == card.id } }.forEach { card ->
+            onAnswered(card, false)
         }
         onFinished(SessionResult(found.size, cards.size, missed, survival, lives))
     }
@@ -73,6 +76,7 @@ fun EnumerationScreen(
 
         if (match != null) {
             found.add(match)
+            onAnswered(match, true)
             feedback = "Correct!"
             feedbackIsGood = true
         } else if (alreadyListed) {
@@ -97,6 +101,7 @@ fun EnumerationScreen(
             secondsLeft = SECONDS_PER_CARD
             while (secondsLeft > 0) {
                 delay(1000L)
+                if (isPaused) continue
                 secondsLeft--
                 if (secondsLeft in 1..5) Haptics.vibrate(context, 100)
             }
