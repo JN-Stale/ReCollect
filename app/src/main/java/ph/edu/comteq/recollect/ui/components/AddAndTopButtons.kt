@@ -27,7 +27,8 @@ fun AddAndTopButtons(
 ) {
     // scrolling is a suspend call, so it needs a coroutine scope
     val scope = rememberCoroutineScope()
-    val showTopButton = listState.firstVisibleItemIndex > 3
+    val showTopButton = listState.firstVisibleItemIndex > 0 ||
+        listState.firstVisibleItemScrollOffset > 0
 
     Column(
         modifier = modifier,
