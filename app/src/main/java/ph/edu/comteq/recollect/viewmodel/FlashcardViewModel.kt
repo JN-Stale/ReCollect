@@ -47,6 +47,17 @@ class FlashcardViewModel(
         }
     }
 
+    // "Computer Parts" becomes "Computer Parts (2)" if the name is taken
+    fun uniqueDeckName(name: String): String {
+        var candidate = name
+        var number = 2
+        while (deckNameExists(candidate)) {
+            candidate = "$name ($number)"
+            number++
+        }
+        return candidate
+    }
+
     // Same title as another card in the same deck?
     fun cardTitleExists(deckId: Int, title: String, exceptCardId: Int? = null): Boolean {
         return cards.value.any { card ->
@@ -59,6 +70,22 @@ class FlashcardViewModel(
     fun addDeck(name: String) {
         viewModelScope.launch {
             dao.insertDeck(Deck(name = name.trim())) // id stays 0, Room picks the real one
+        }
+    }
+
+    // Creates a deck, then its cards (title to description pairs)
+    fun importDeck(name: String, cardsToImport: List<Pair<String, String>>) {
+        viewModelScope.launch {
+            val deckId = dao.insertDeck(Deck(name = name.trim())).toInt()
+            cardsToImport.forEach { (title, description) ->
+                dao.insertCard(
+                    Flashcard(
+                        deckId = deckId,
+                        title = title,
+                        description = description
+                    )
+                )
+            }
         }
     }
 

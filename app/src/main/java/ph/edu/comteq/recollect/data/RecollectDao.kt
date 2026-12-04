@@ -11,7 +11,7 @@ interface RecollectDao {
     //Decks
 
     @Insert
-    suspend fun insertDeck(deck: Deck)
+    suspend fun insertDeck(deck: Deck): Long
 
     @Query("SELECT * FROM decks ORDER BY id ASC")
     fun observeDecks(): Flow<List<Deck>>

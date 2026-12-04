@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Share
@@ -55,6 +56,7 @@ import ph.edu.comteq.recollect.data.SessionResult
 import ph.edu.comteq.recollect.model.ReviewMode
 import ph.edu.comteq.recollect.model.ReviewType
 import ph.edu.comteq.recollect.ui.components.StartReviewDialog
+import ph.edu.comteq.recollect.ui.components.ImportDeckDialog
 import ph.edu.comteq.recollect.ui.screens.AboutScreen
 import ph.edu.comteq.recollect.ui.screens.CardFormScreen
 import ph.edu.comteq.recollect.ui.screens.DeckDetailScreen
@@ -66,6 +68,7 @@ import ph.edu.comteq.recollect.ui.theme.ReCollectTheme
 import ph.edu.comteq.recollect.ui.theme.CorrectGreen
 import ph.edu.comteq.recollect.ui.theme.WrongRed
 import ph.edu.comteq.recollect.util.buildDeckText
+import ph.edu.comteq.recollect.util.parseDeckText
 import ph.edu.comteq.recollect.util.shareText
 import ph.edu.comteq.recollect.viewmodel.FlashcardViewModel
 
@@ -104,6 +107,7 @@ fun ReCollectApp() {
     var sessionResult by remember { mutableStateOf<SessionResult?>(null) }
     val context = LocalContext.current
     var showEndReviewDialog by remember { mutableStateOf(false) }
+    var showImportDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var messageJob by remember { mutableStateOf<Job?>(null) }
@@ -190,6 +194,12 @@ fun ReCollectApp() {
                     },
                     actions = {
                         if (currentScreen == Screen.DECK_LIST) {
+                            IconButton(onClick = { showImportDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Import deck"
+                                )
+                            }
                             IconButton(onClick = { isDarkTheme = !isDarkTheme }) {
                                 Icon(
                                     imageVector = if (isDarkTheme) {
@@ -389,6 +399,24 @@ fun ReCollectApp() {
                 dismissButton = {
                     TextButton(onClick = { showEndReviewDialog = false }) {
                         Text("Keep going")
+                    }
+                }
+            )
+        }
+
+        if (showImportDialog) {
+            ImportDeckDialog(
+                onDismiss = { showImportDialog = false },
+                onImport = { text ->
+                    val imported = parseDeckText(text)
+                    if (imported == null) {
+                        "Couldn't read this text. Paste a deck shared from ReCollect."
+                    } else {
+                        // a name that's already taken gets (2), (3), ... added
+                        val finalName = store.uniqueDeckName(imported.name)
+                        store.importDeck(finalName, imported.cards)
+                        showMessage("Imported \"$finalName\" with ${imported.cards.size} cards")
+                        null
                     }
                 }
             )
