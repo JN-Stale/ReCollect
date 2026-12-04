@@ -21,12 +21,14 @@ import ph.edu.comteq.recollect.data.Flashcard
 @Composable
 fun CardFormScreen(
     card: Flashcard?, // null = adding a new card, otherwise editing this one
+    isDuplicate: (String) -> Boolean, // true if another card in this deck already has this title
     onSave: (title: String, description: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Start with the card's current text when editing, or empty when adding
     var title by remember { mutableStateOf(card?.title ?: "") }
     var description by remember { mutableStateOf(card?.description ?: "") }
+    val titleTaken = isDuplicate(title)
 
     Column(
         modifier = modifier
@@ -42,6 +44,10 @@ fun CardFormScreen(
             onValueChange = { title = it },
             label = { Text("Title (the answer)") },
             singleLine = true,
+            isError = titleTaken,
+            supportingText = {
+                if (titleTaken) Text("This deck already has a card with this title.")
+            },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -60,7 +66,7 @@ fun CardFormScreen(
 
         Button(
             onClick = { onSave(title, description) },
-            enabled = title.isNotBlank() && description.isNotBlank(), // no blank cards
+            enabled = title.isNotBlank() && description.isNotBlank() && !titleTaken,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (card == null) "Add card" else "Save changes")

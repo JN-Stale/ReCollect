@@ -17,6 +17,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -24,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import ph.edu.comteq.recollect.R
 import ph.edu.comteq.recollect.data.Deck
 import ph.edu.comteq.recollect.data.SessionResult
@@ -71,6 +75,16 @@ fun ReCollectApp() {
     var editingCardId by remember { mutableStateOf<Int?>(null) }
     val editingCard = cards.find { it.id == editingCardId } // null when adding
     var sessionResult by remember { mutableStateOf<SessionResult?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    // Shows a short message at the bottom. A new message replaces the old one.
+    fun showMessage(text: String) {
+        snackbarHostState.currentSnackbarData?.dismiss()
+        scope.launch {
+            snackbarHostState.showSnackbar(text)
+        }
+    }
 
     // used by the top bar arrow and the phone's Back button
     fun goBack() {
@@ -88,6 +102,7 @@ fun ReCollectApp() {
 
     ReCollectTheme(darkTheme = isDarkTheme) {
         Scaffold(
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -169,7 +184,8 @@ fun ReCollectApp() {
                     },
                     onPlayDeck = { deck ->
                         modeDeck = deck
-                    }
+                    },
+                    onMessage = { showMessage(it) }
                 )
                 Screen.DECK_DETAIL -> {
                     if (selectedDeck != null) {
@@ -184,6 +200,7 @@ fun ReCollectApp() {
                                 editingCardId = card.id // remember which card
                                 currentScreen = Screen.CARD_FORM
                             },
+                            onMessage = { showMessage(it) },
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -192,11 +209,16 @@ fun ReCollectApp() {
                     if (selectedDeck != null) {
                         CardFormScreen(
                             card = editingCard,
+                            isDuplicate = { title ->
+                                store.cardTitleExists(selectedDeck.id, title, editingCard?.id)
+                            },
                             onSave = { title, description ->
                                 if (editingCard == null) {
                                     store.addCard(selectedDeck.id, title, description)
+                                    showMessage("Card added")
                                 } else {
                                     store.updateCard(editingCard.id, title, description)
+                                    showMessage("Card updated")
                                 }
                                 currentScreen = Screen.DECK_DETAIL // back to the card list
                             },

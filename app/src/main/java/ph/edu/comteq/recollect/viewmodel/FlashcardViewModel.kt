@@ -39,6 +39,23 @@ class FlashcardViewModel(
         return cards.value.filter { it.deckId == deckId }
     }
 
+    // Same name as another deck? Case and outer spaces are ignored.
+    // exceptId lets a deck keep its own name when it is renamed.
+    fun deckNameExists(name: String, exceptId: Int? = null): Boolean {
+        return decks.value.any { deck ->
+            deck.id != exceptId && deck.name.trim().equals(name.trim(), ignoreCase = true)
+        }
+    }
+
+    // Same title as another card in the same deck?
+    fun cardTitleExists(deckId: Int, title: String, exceptCardId: Int? = null): Boolean {
+        return cards.value.any { card ->
+            card.deckId == deckId &&
+                card.id != exceptCardId &&
+                card.title.trim().equals(title.trim(), ignoreCase = true)
+        }
+    }
+
     fun addDeck(name: String) {
         viewModelScope.launch {
             dao.insertDeck(Deck(name = name.trim())) // id stays 0, Room picks the real one

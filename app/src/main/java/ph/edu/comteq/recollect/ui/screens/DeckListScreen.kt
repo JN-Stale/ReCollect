@@ -43,6 +43,7 @@ fun DeckListScreen(
     store: FlashcardViewModel,
     onDeckClick: (Deck) -> Unit,
     onPlayDeck: (Deck) -> Unit,
+    onMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val decks by store.decks.collectAsStateWithLifecycle()
@@ -126,6 +127,7 @@ fun DeckListScreen(
     // New deck popup
     if (showAddDialog) {
         var newDeckName by remember { mutableStateOf("") }
+        val nameTaken = store.deckNameExists(newDeckName)
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
             title = {
@@ -136,17 +138,21 @@ fun DeckListScreen(
                     value = newDeckName,
                     onValueChange = { newDeckName = it },
                     label = { Text("Deck name") },
-                    singleLine = true
+                    singleLine = true,
+                    isError = nameTaken,
+                    supportingText = {
+                        if (nameTaken) Text("A deck with this name already exists.")
+                    }
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (newDeckName.isNotBlank()) {
-                            store.addDeck(newDeckName)
-                            showAddDialog = false
-                        }
-                    }
+                        store.addDeck(newDeckName)
+                        showAddDialog = false
+                        onMessage("Deck created")
+                    },
+                    enabled = newDeckName.isNotBlank() && !nameTaken
                 ) {
                     Text("Create")
                 }
@@ -163,6 +169,7 @@ fun DeckListScreen(
     if (renamingDeck != null) {
         // starts with the current name
         var newName by remember { mutableStateOf(renamingDeck.name) }
+        val nameTaken = store.deckNameExists(newName, renamingDeck.id)
         AlertDialog(
             onDismissRequest = { deckToRename = null },
             title = {
@@ -173,17 +180,21 @@ fun DeckListScreen(
                     value = newName,
                     onValueChange = { newName = it },
                     label = { Text("Deck name") },
-                    singleLine = true
+                    singleLine = true,
+                    isError = nameTaken,
+                    supportingText = {
+                        if (nameTaken) Text("A deck with this name already exists.")
+                    }
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (newName.isNotBlank()) {
-                            store.renameDeck(renamingDeck.id, newName)
-                            deckToRename = null
-                        }
-                    }
+                        store.renameDeck(renamingDeck.id, newName)
+                        deckToRename = null
+                        onMessage("Deck renamed")
+                    },
+                    enabled = newName.isNotBlank() && !nameTaken
                 ) {
                     Text("Save")
                 }
@@ -213,6 +224,7 @@ fun DeckListScreen(
                     onClick = {
                         store.deleteDeck(deletingDeck.id)
                         deckToDelete = null
+                        onMessage("Deck deleted")
                     }
                 ) {
                     Text("Delete")

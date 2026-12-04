@@ -42,6 +42,7 @@ fun DeckDetailScreen(
     store: FlashcardViewModel,
     onAddCard: () -> Unit,
     onEditCard: (Flashcard) -> Unit,
+    onMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var cardToDelete by remember { mutableStateOf<Flashcard?>(null) }
@@ -109,6 +110,7 @@ fun DeckDetailScreen(
                     onClick = {
                         store.deleteCard(deletingCard.id)
                         cardToDelete = null
+                        onMessage("Card deleted")
                     }
                 ) {
                     Text("Delete")
