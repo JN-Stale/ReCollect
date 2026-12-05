@@ -73,9 +73,3 @@ fun ReCollectTheme(
         content = content
     )
 }
-
-@Composable
-fun RecollectTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) = ReCollectTheme(darkTheme = darkTheme, content = content)
