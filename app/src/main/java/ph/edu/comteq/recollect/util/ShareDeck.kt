@@ -12,7 +12,7 @@ fun buildDeckText(deck: Deck, cards: List<Flashcard>): String {
     val blocks = cards.joinToString("\n\n") { card ->
         "Title: ${card.title}\nClue: ${card.description}"
     }
-    return "ReCollect deck: ${deck.name} (${cards.size} cards)\n\n$blocks"
+    return "ReCollect deck: ${deck.name} (${cardCountText(cards.size)})\n\n$blocks"
 }
 
 // Opens the Android share sheet (Messenger, Gmail, Bluetooth, Nearby Share, ...)

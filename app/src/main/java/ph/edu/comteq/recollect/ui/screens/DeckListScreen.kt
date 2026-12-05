@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ph.edu.comteq.recollect.data.Deck
 import ph.edu.comteq.recollect.ui.components.AddAndTopButtons
+import ph.edu.comteq.recollect.util.cardCountText
 import ph.edu.comteq.recollect.viewmodel.FlashcardViewModel
 
 @Composable
@@ -217,7 +218,7 @@ fun DeckListScreen(
                 Text("Delete deck?")
             },
             text = {
-                Text("\"${deletingDeck.name}\" and its $cardCount cards will be deleted.")
+                Text("\"${deletingDeck.name}\" and its ${cardCountText(cardCount)} will be deleted.")
             },
             confirmButton = {
                 TextButton(
@@ -274,7 +275,7 @@ fun DeckCard(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "$cardCount cards",
+                    text = cardCountText(cardCount),
                     style = MaterialTheme.typography.bodySmall
                 )
             }

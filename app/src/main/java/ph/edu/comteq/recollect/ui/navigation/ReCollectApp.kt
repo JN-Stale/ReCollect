@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Share
@@ -68,6 +68,7 @@ import ph.edu.comteq.recollect.ui.theme.ReCollectTheme
 import ph.edu.comteq.recollect.ui.theme.CorrectGreen
 import ph.edu.comteq.recollect.ui.theme.WrongRed
 import ph.edu.comteq.recollect.util.buildDeckText
+import ph.edu.comteq.recollect.util.cardCountText
 import ph.edu.comteq.recollect.util.parseDeckText
 import ph.edu.comteq.recollect.util.shareText
 import ph.edu.comteq.recollect.viewmodel.FlashcardViewModel
@@ -196,7 +197,7 @@ fun ReCollectApp() {
                         if (currentScreen == Screen.DECK_LIST) {
                             IconButton(onClick = { showImportDialog = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.Download,
+                                    imageVector = Icons.AutoMirrored.Filled.Input,
                                     contentDescription = "Import deck"
                                 )
                             }
@@ -415,7 +416,7 @@ fun ReCollectApp() {
                         // a name that's already taken gets (2), (3), ... added
                         val finalName = store.uniqueDeckName(imported.name)
                         store.importDeck(finalName, imported.cards)
-                        showMessage("Imported \"$finalName\" with ${imported.cards.size} cards")
+                        showMessage("Imported \"$finalName\" with ${cardCountText(imported.cards.size)}")
                         null
                     }
                 }
