@@ -70,8 +70,9 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         }
         item {
             Text(
-                "This project was created with the help of AI, which was used to debug " +
-                        "and learning reference while building the app."
+                "This project was built with the help of an AI assistant, " +
+                        "which was used to help debug the code and to explain concepts while " +
+                        "building the app."
             )
         }
     }
