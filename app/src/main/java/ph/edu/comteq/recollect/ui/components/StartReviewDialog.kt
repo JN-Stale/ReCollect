@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ph.edu.comteq.recollect.model.MIXED_MIN_CARDS
 import ph.edu.comteq.recollect.model.ReviewMode
 import ph.edu.comteq.recollect.model.ReviewType
 
@@ -41,10 +42,15 @@ fun StartReviewDialog(
     var selectedType by remember { mutableStateOf(ReviewType.IDENTIFICATION) }
     var selectedMode by remember { mutableStateOf(ReviewMode.NORMAL) }
 
-    // Multiple choice and True or false need other cards to pick from
+    // Fewest cards each review type needs
+    val minCards = when (selectedType) {
+        ReviewType.MIXED -> MIXED_MIN_CARDS
+        ReviewType.MULTIPLE_CHOICE, ReviewType.TRUE_OR_FALSE -> 2
+        else -> 1
+    }
+    val notEnoughCards = cardCount < minCards
     val needsTwoCards = selectedType == ReviewType.MULTIPLE_CHOICE ||
         selectedType == ReviewType.TRUE_OR_FALSE
-    val notEnoughCards = cardCount < 1 || (needsTwoCards && cardCount < 2)
     val tooEasyWarning = needsTwoCards && cardCount in 2 until SMALL_DECK_SIZE
 
     AlertDialog(
@@ -61,19 +67,21 @@ fun StartReviewDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 SectionLabel(text = "Review type")
-                listOf(
-                    ReviewType.IDENTIFICATION,
-                    ReviewType.MULTIPLE_CHOICE,
-                    ReviewType.FILL_IN_THE_BLANK,
-                    ReviewType.ENUMERATION,
-                    ReviewType.TRUE_OR_FALSE,
-                    ReviewType.DEFINITION
-                ).forEach { type ->
+                ReviewType.entries.forEach { type ->
                     OptionRow(
                         label = type.label,
                         description = null,
                         selected = type == selectedType,
                         onClick = { selectedType = type }
+                    )
+                }
+
+                if (selectedType == ReviewType.MIXED) {
+                    Text(
+                        text = "Each card is asked once, in a random review type. A deck of 7 or more cards may end with an enumeration of the cards that were not asked.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
 
@@ -94,7 +102,7 @@ fun StartReviewDialog(
                         text = if (cardCount < 1) {
                             "Add at least 1 card to start."
                         } else {
-                            "This review type needs at least 2 cards."
+                            "This review type needs at least $minCards cards."
                         },
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,

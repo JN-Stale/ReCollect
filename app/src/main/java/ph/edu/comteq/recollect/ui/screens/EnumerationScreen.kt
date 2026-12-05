@@ -41,13 +41,15 @@ fun EnumerationScreen(
     paused: Boolean,
     onAnswered: (Flashcard, Boolean) -> Unit,
     onFinished: (SessionResult) -> Unit,
+    startingLives: Int = STARTING_LIVES,
+    leftoverMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val found = remember { mutableStateListOf<Flashcard>() }
     var typed by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf("") }
     var feedbackIsGood by remember { mutableStateOf(true) }
-    var lives by remember { mutableStateOf(STARTING_LIVES) }
+    var lives by remember { mutableStateOf(startingLives) }
     var finished by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val isPaused by rememberUpdatedState(paused) // always the latest value, even inside the timer
@@ -83,7 +85,7 @@ fun EnumerationScreen(
             feedback = "You already listed that one."
             feedbackIsGood = false
         } else {
-            feedback = "Not in this deck."
+            feedback = if (leftoverMode) "Not one of the remaining titles." else "Not in this deck."
             feedbackIsGood = false
             Haptics.vibrate(context, 200)
             if (survival) lives--
@@ -131,7 +133,11 @@ fun EnumerationScreen(
         } else {
             item {
                 Text(
-                    text = "List all ${cards.size} titles in this deck",
+                    text = if (leftoverMode) {
+                        "List the ${cards.size} titles that were not asked in this quiz"
+                    } else {
+                        "List all ${cards.size} titles in this deck"
+                    },
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()

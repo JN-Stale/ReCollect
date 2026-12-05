@@ -6,8 +6,12 @@ enum class ReviewType(val label: String) {
     FILL_IN_THE_BLANK("Fill in the blank"),
     ENUMERATION("Enumeration"),
     TRUE_OR_FALSE("True or false"),
-    DEFINITION("Definition")
+    DEFINITION("Definition"),
+    MIXED("Mixed")
 }
+
+// Mixed needs this many cards, so every question type has enough to work with
+const val MIXED_MIN_CARDS = 4
 
 enum class ReviewMode(
     val label: String,
