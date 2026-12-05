@@ -1,8 +1,8 @@
 package ph.edu.comteq.recollect.model
 
 enum class ReviewType(val label: String) {
-    MULTIPLE_CHOICE("Multiple choice"),
     IDENTIFICATION("Identification"),
+    MULTIPLE_CHOICE("Multiple choice"),
     FILL_IN_THE_BLANK("Fill in the blank"),
     ENUMERATION("Enumeration"),
     TRUE_OR_FALSE("True or false"),

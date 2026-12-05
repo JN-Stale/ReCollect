@@ -1,7 +1,7 @@
 package ph.edu.comteq.recollect.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -17,8 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-// Add button at the bottom right, with a "back to top" button above it
-// that only appears after the list is scrolled down far
+// Add button at the bottom right, with a "back to top" button on its left
+// that only appears after the list is scrolled down far.
+// Both sit in one row, which stays inside the empty space at the bottom of the list.
 @Composable
 fun AddAndTopButtons(
     listState: LazyListState,
@@ -27,13 +28,12 @@ fun AddAndTopButtons(
 ) {
     // scrolling is a suspend call, so it needs a coroutine scope
     val scope = rememberCoroutineScope()
-    val showTopButton = listState.firstVisibleItemIndex > 0 ||
-        listState.firstVisibleItemScrollOffset > 0
+    val showTopButton = listState.firstVisibleItemIndex > 3
 
-    Column(
+    Row(
         modifier = modifier,
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (showTopButton) {
             SmallFloatingActionButton(
