@@ -5,12 +5,14 @@ import android.content.Intent
 import ph.edu.comteq.recollect.data.Deck
 import ph.edu.comteq.recollect.data.Flashcard
 
-// The deck as plain text: a header, then one numbered line per card
+// The deck as plain text: a header, then a Title line and a Clue line for every card.
+// The import looks for those labels at the start of each line, so a title can
+// contain any characters, including " - ".
 fun buildDeckText(deck: Deck, cards: List<Flashcard>): String {
-    val lines = cards.mapIndexed { index, card ->
-        "${index + 1}. ${card.title} - ${card.description}"
+    val blocks = cards.joinToString("\n\n") { card ->
+        "Title: ${card.title}\nClue: ${card.description}"
     }
-    return "ReCollect deck: ${deck.name} (${cards.size} cards)\n\n" + lines.joinToString("\n")
+    return "ReCollect deck: ${deck.name} (${cards.size} cards)\n\n$blocks"
 }
 
 // Opens the Android share sheet (Messenger, Gmail, Bluetooth, Nearby Share, ...)

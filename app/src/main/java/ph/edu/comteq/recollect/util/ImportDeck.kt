@@ -5,12 +5,9 @@ data class ImportedDeck(
     val cards: List<Pair<String, String>> // title to description
 )
 
-// One card line, like: 1. Jose Rizal - National hero who wrote Noli Me Tangere
-private val cardLine = Regex("^\\d+\\.\\s+(.+?)\\s+-\\s+(.+)$")
-
 // Reads the text made by buildDeckText. Returns null if it isn't a ReCollect deck.
 fun parseDeckText(text: String): ImportedDeck? {
-    val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    val lines = text.lines().map { it.trim() }
 
     val header = lines.firstOrNull { it.startsWith("ReCollect deck:", ignoreCase = true) }
         ?: return null
@@ -21,11 +18,39 @@ fun parseDeckText(text: String): ImportedDeck? {
         .trim()
     if (name.isEmpty()) return null
 
-    val cards = lines
-        .mapNotNull { line -> cardLine.matchEntire(line) }
-        .map { match -> Pair(match.groupValues[1].trim(), match.groupValues[2].trim()) }
-        .distinctBy { it.first.lowercase() } // same title twice: keep the first
-    if (cards.isEmpty()) return null
+    val cards = mutableListOf<Pair<String, String>>()
+    var currentTitle: String? = null
+    var currentClue = ""
 
-    return ImportedDeck(name, cards)
+    // Saves the card being read, if it has both a title and a clue
+    fun saveCard() {
+        val title = currentTitle
+        if (title != null && title.isNotBlank() && currentClue.isNotBlank()) {
+            cards.add(Pair(title, currentClue.trim()))
+        }
+        currentTitle = null
+        currentClue = ""
+    }
+
+    for (line in lines) {
+        when {
+            line.startsWith("Title:") -> {
+                saveCard()
+                currentTitle = line.removePrefix("Title:").trim()
+            }
+            line.startsWith("Clue:") -> {
+                currentClue = line.removePrefix("Clue:").trim()
+            }
+            // a clue that continues on the next line
+            line.isNotEmpty() && currentTitle != null && currentClue.isNotEmpty() -> {
+                currentClue += "\n" + line
+            }
+        }
+    }
+    saveCard()
+
+    val uniqueCards = cards.distinctBy { it.first.lowercase() } // same title twice: keep the first
+    if (uniqueCards.isEmpty()) return null
+
+    return ImportedDeck(name, uniqueCards)
 }
